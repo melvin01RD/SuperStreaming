@@ -40,16 +40,38 @@ app.use(express.static(path.join(__dirname, "public")));
 /* ================= HELPERS ================= */
 
 function loadCredentials() {
-  return JSON.parse(fs.readFileSync(CREDENTIALS_PATH, "utf8"));
+  if (fs.existsSync(CREDENTIALS_PATH)) {
+    return JSON.parse(fs.readFileSync(CREDENTIALS_PATH, "utf8"));
+  }
+  // Fallback to Env Vars
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    return {
+      web: {
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uris: [process.env.GOOGLE_REDIRECT_URI || "http://localhost:3000/oauth2callback"]
+      }
+    };
+  }
+  throw new Error("No credentials found (neither credentials.json nor Environment Variables)");
 }
 
 function loadToken() {
-  if (!fs.existsSync(TOKEN_PATH)) return null;
-  return JSON.parse(fs.readFileSync(TOKEN_PATH, "utf8"));
+  if (fs.existsSync(TOKEN_PATH)) {
+    return JSON.parse(fs.readFileSync(TOKEN_PATH, "utf8"));
+  }
+  // Fallback to Env Vars (Expects raw JSON string in GOOGLE_TOKEN env var if needed, or handle differently)
+  // For now, prompt re-auth if no token file
+  return null;
 }
 
 function saveToken(token) {
-  fs.writeFileSync(TOKEN_PATH, JSON.stringify(token, null, 2));
+  // Try to save to file if possible (local dev), otherwise log/warn
+  try {
+     fs.writeFileSync(TOKEN_PATH, JSON.stringify(token, null, 2));
+  } catch (err) {
+     console.log("⚠️ Could not save token to file (readonly fs?):", err.message);
+  }
 }
 
 function getOAuthClient() {
