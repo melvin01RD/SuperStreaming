@@ -4,7 +4,8 @@ const path = require("path");
 const { google } = require("googleapis");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+
 
 const CREDENTIALS_PATH = path.join(__dirname, "credentials.json");
 const TOKEN_PATH = path.join(__dirname, "token.json");
@@ -184,5 +185,6 @@ app.get("/api/emails", async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log("Server running http://localhost:" + PORT);
+  console.log("Server running on port", PORT);
 });
+
